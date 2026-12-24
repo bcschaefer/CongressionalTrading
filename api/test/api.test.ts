@@ -2,8 +2,8 @@ import { Database } from '@ct/database';
 import { startTestDatabase } from '@ct/database/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { createApp } from '../src/create-app.ts';
-import { overlaps, waits } from '../src/queries.ts';
-import type { MemberDetail, Oversight, Overlaps, Overview, Status, StockDetail, TradePage } from '../src/contract.ts';
+import { member, members, overlaps, waits } from '../src/queries.ts';
+import type { Holdings, MemberDetail, Oversight, Overlaps, Overview, Status, StockDetail, TradePage } from '../src/contract.ts';
 
 let server: Awaited<ReturnType<typeof startTestDatabase>>;
 let db: Database;
@@ -30,8 +30,9 @@ beforeAll(async () => {
     ('house:2', 3, 'self', 'Withdrawn', 'GONE', 'sell', '${daysAgo(30)}', 1001, 15000, false),
     ('house:3', 1, 'self', 'Example Corp', 'EXMP', 'buy', '${daysAgo(30)}', 1001, 15000, true),
     ('senate:1', 1, 'joint', 'Example Corp', 'EXMP', 'sell', '${daysAgo(51)}', 50000001, null, true)`);
-  await db.query(`insert into congress.holdings (filing_id, line_no, kind, name, category, owner, value_min, value_max) values
-    ('house:9', 1, 'asset', 'Example Fund', 'Funds', 'self', 100001, 250000), ('house:9', 2, 'liability', 'Example Bank', 'Liability', 'self', 15001, 50000)`);
+  await db.query(`insert into congress.holdings (filing_id, line_no, kind, name, asset_type, category, owner, ticker, value_min, value_max) values
+    ('house:9', 1, 'asset', 'Example Fund', 'MF', 'Funds', 'self', null, 100001, 250000), ('house:9', 2, 'liability', 'Example Bank', null, 'Liability', 'self', null, 15001, 50000),
+    ('house:9', 3, 'asset', 'Kim IRA > Example Corp', 'ST', 'Stocks', 'dependent', 'EXMP', 1001, 15000), ('house:9', 4, 'asset', 'Unclear item', null, 'Other', 'self', null, 0, 0)`);
   await db.query(`insert into congress.prices (ticker, dates, closes, name, status) values ('EXMP', '{2026-01-02,2026-01-05}', '{10.5,11}', 'Example Corporation', 'ok')`);
   await db.query(`insert into congress.sync_runs (command, finished_at, status, stages) values
     ('sync', '2026-12-01T10:00:00Z', 'ok', '{"house_read":{"ok":true},"senate_read":{"ok":true}}'),
@@ -77,12 +78,29 @@ describe('what counts as a trade', () => {
     expect(stock.prices).toMatchObject({ dates: ['2026-01-02', '2026-01-05'], closes: [10.5, 11] });
   });
 
-  test('net worth subtracts the highest debt from the lowest assets, and the reverse', async () => {
+  test('net worth is the middle of each range, assets minus debts', async () => {
     const detail = await get<MemberDetail>('/members/A000001');
-    expect(detail.netWorth[0]!.net).toEqual({ min: 50001, max: 234999 });
+    expect(detail.netWorth[0]).toMatchObject({ year: 2025, estimate: { assets: 183001, debts: 32500, net: 150500 }, lowest: 51002, highest: 249999, openEnded: false });
+    expect(detail.emptyYears).toEqual([]);
     expect(detail.scannedReports).toHaveLength(1);
     expect(detail.points).toHaveLength(2);
     expect(detail.summary).toMatchObject({ medianDays: 32.5, chamberMedianDays: 32.5, late: 0 });
+  });
+
+  test('an old net worth is not shown once a newer report lists nothing', async () => {
+    const ada = async () => (await members(db)).find((member) => member.id === 'A000001')!.netWorth;
+    expect(await ada()).toEqual({ year: 2025, estimate: 150500 });
+    await db.query(`insert into congress.filings (id, chamber, doc_id, kind, filed_on, filer_first, filer_last, bioguide_id, format, status, source_url, covers_year)
+      values ('house:10', 'house', '10', 'annual', '${daysAgo(3)}', 'Ada', 'Example', 'A000001', 'electronic', 'empty', 'https://example.org/10', 2026)`);
+    expect(await ada()).toBeNull();
+    expect((await member(db, 'A000001'))!.emptyYears).toEqual([2026]);
+    await db.query(`delete from congress.filings where id = 'house:10'`);
+  });
+
+  test('holdings hide account names and count the trades in the same ticker', async () => {
+    const report = await get<Holdings>('/members/A000001/holdings/2025');
+    expect(report.holdings.map((item) => [item.name, item.category, item.ticker, item.trades])).toEqual([
+      ['Example Fund', 'Funds', null, 0], ['Example Bank', 'Liability', null, 0], ['Example Corp', 'Stocks', 'EXMP', 1], ['Unclear item', 'Type not stated', null, 0]]);
   });
 
   test('waits: a correction keeps the first date, and nobody is late because of a guess', async () => {

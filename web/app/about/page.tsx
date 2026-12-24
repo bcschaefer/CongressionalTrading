@@ -37,7 +37,9 @@ export default async function About() {
         <li><strong>Paper reports are missing.</strong> They are linked on the member&rsquo;s page but not in the totals.</li>
         <li><strong>The latest weeks are always incomplete,</strong> because reports can arrive 45 days after a trade.</li>
         <li><strong>&ldquo;Late&rdquo; means more than 45 days</strong> from trade to report.</li>
-        <li>Annual reports use brackets, and leave out personal homes and government retirement accounts.</li>
+        <li><strong>Net worth is an estimate.</strong> Annual reports give each asset and debt as a range. We add up the middle of each range, assets minus debts. An amount given only as &ldquo;over $1,000,000&rdquo; counts as $1,000,000, so the true figure may be higher.</li>
+        <li><strong>Net worth is often too low for homeowners.</strong> Reports leave out personal homes and government retirement accounts, but include mortgages on those homes. It can even be below zero.</li>
+        <li><strong>Some older holdings have no stated type.</strong> For House reports for 2013 to 2017 we take the type from later reports or from the ticker where that is clear.</li>
         <li><strong>Ahead of the market</strong> compares a stock&rsquo;s price move in the 90 days after a trade with the S&amp;P 500 fund SPY, without dividends. Options, bonds, companies without a price and trades from the last 90 days are left out. It is not the member&rsquo;s actual profit.</li>
         <li><strong>Committees named beside a member are today&rsquo;s.</strong> Only the section on committee work uses the committees of the day of the trade.</li>
       </ul>

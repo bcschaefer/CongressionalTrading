@@ -32,7 +32,7 @@ Requests are limited to six at a time for the House and two a second for the Sen
 | **`trades`** (view) | A trade that counts: current, not withdrawn, filed by a member |
 | **`committee_trades`** (view) | A trade in an industry that the member's committee oversaw on that day |
 | **`committee_overlaps`** (view) | One of those with at least one more fact. This is what the website lists |
-| **`net_worth`** (view) | Lowest and highest possible net worth of a member for a year |
+| **`net_worth`** (view) | Estimated net worth of a member for a year, with the lowest and highest possible value |
 
 The full definitions, with comments, are in [`database/migrations`](../database/migrations).
 
@@ -57,6 +57,12 @@ The full definitions, with comments, are in [`database/migrations`](../database/
 
 Be careful with totals: a single report can dominate them. In the year to December 24, 2026, two reports made up 86% of all late trades (one lists 3,013 trades going back to 2019). A trade can also look late because it was first reported on paper, which is not read.
 
+## Net worth
+
+`net_worth.net_estimate` is the middle of each reported range, added up, assets minus debts. This is the same as the middle between the lowest and the highest possible net worth, which news organizations and research groups commonly use. An item reported only as "over $1,000,000" has no middle. It counts at that amount, and `has_open_ended` is set, so the true figure may be higher. `assets_min`, `assets_max`, `liabilities_min` and `liabilities_max` keep the limits the forms allow.
+
+House reports for 2013 to 2017 often do not say what kind of asset an item is. `asset_type` stays empty there. `category` is filled in from three places, in this order: the same member's later reports, other members' reports if at least 80% of them agree, and a ticker at the end of the name. On items whose kind is known, the first two were right 97% of the time and the last 94%.
+
 ## Trades overlapping with committee work
 
 The view `committee_overlaps` lists facts, not findings. A trade is in it only if all of this holds:
@@ -77,4 +83,6 @@ What it cannot do: cover smaller companies, see hearings or bills, or know why s
 - **Repeats within one filing are kept** (about 2,700 rows). They are usually the same trade in several accounts.
 - **Withdrawn reports.** Ten Senate annual reports are still listed but can no longer be opened.
 - **Delisted companies have no prices.** About a quarter of the tickers, making up roughly a tenth of the trades.
-- **Net worth leaves out** personal homes and government retirement accounts, because the forms do.
+- **Net worth is usually too low for homeowners.** The forms leave out personal homes and government retirement accounts, but ask for the mortgages on those homes. For 82 of the 504 members in office with an estimate it is below zero.
+- **A share of a property can come with the whole mortgage.** Some members list 20% of a building as the asset and the full loan as the debt.
+- **Not every asset has a kind.** About 21,000 items in House reports for 2013 to 2017 do not say what they are, and the website shows them as "Type not stated".

@@ -3,6 +3,7 @@ import { PARSER_VERSION } from './parsers/types.ts';
 import { SenateSession } from './sources/senate.ts';
 import { congressOn } from './sources/votes.ts';
 import { resolveAmendments } from './stages/amendments.ts';
+import { fillAssetTypes } from './stages/asset-types.ts';
 import { syncCommitteeHistory, syncIndustries } from './stages/committees.ts';
 import { discoverHouse, discoverSenate, rematch } from './stages/discover.ts';
 import { syncMembers } from './stages/members.ts';
@@ -69,6 +70,7 @@ async function run(command: 'backfill' | 'sync', only: Set<string> | null) {
     if (listed) await stage('senate_read', () => parsePending(db, 'senate', session, log));
   }
   await stage('amendments', () => resolveAmendments(db));
+  await stage('asset_types', () => fillAssetTypes(db));
   await stage('industries', () => syncIndustries(db));
   if (congress && wants('committees')) await stage('committees', () => syncCommitteeHistory(db, today));
   if (wants('prices')) await stage('prices', () => syncPrices(db, all ? 10_000 : 400, log));
@@ -100,6 +102,7 @@ async function reparse() {
   const senate = process.env.SENATE_EFD_TERMS_ACCEPTED === 'yes' ? new SenateSession() : null;
   console.log(await parsePending(db, 'senate', senate, log));
   console.log(await resolveAmendments(db));
+  console.log(await fillAssetTypes(db));
   // The API answers from memory until it sees a newer finished run.
   await db.query(`insert into congress.sync_runs (command, finished_at, status, db_queries) values ('reparse', now(), 'ok', $1)`, [db.queries]);
   await db.close();

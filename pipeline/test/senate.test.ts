@@ -37,13 +37,15 @@ test('annual report: assets, debts, and account headings without a value', () =>
   const html = `<section><h3>Part 3. Assets</h3><table><thead><tr><th></th><th>Asset</th><th>Asset Type</th><th>Owner</th><th>Value</th></tr></thead><tbody>
     ${row(['1', '<strong>Example Brokerage</strong>', 'Brokerage Account', 'Joint', '--'])}
     ${row(['1.1', '<strong><a>EXMP</a> - Example Corp</strong>', 'Corporate Securities<div class="muted">Stock</div>', 'Joint', '$100,001 - $250,000'])}
+    ${['Non-Public Stock', 'Corporate Bond', 'Stock Option'].map((detail) => row(['2', '<strong>Example Holding</strong>', `Corporate Securities<div class="muted">${detail}</div>`, 'Self', '$1,001 - $15,000'])).join('')}
     </tbody></table></section>
     <section><h3>Part 7. Liabilities</h3><table><thead><tr><th>#</th><th>Debtor</th><th>Type</th><th>Amount</th><th>Creditor</th></tr></thead><tbody>
     ${row(['1', 'Self', 'Mortgage', '$250,001 - $500,000', 'Example Bank<div class="muted">Anytown</div>'])}</tbody></table></section>`;
   const { rows, problems } = parseSenateAnnual(html);
   expect(problems).toEqual([]);
   expect(rows).toMatchObject([
-    { kind: 'asset', name: 'EXMP - Example Corp', ticker: 'EXMP', owner: 'joint', valueMin: 100001, valueMax: 250000 },
+    { kind: 'asset', name: 'EXMP - Example Corp', ticker: 'EXMP', category: 'Stocks', owner: 'joint', valueMin: 100001, valueMax: 250000 },
+    { category: 'Business' }, { category: 'Bonds' }, { category: 'Options' },
     { kind: 'liability', name: 'Example Bank', owner: 'self', valueMin: 250001, valueMax: 500000 },
   ]);
 });

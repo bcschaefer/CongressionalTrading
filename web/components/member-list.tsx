@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { MemberSummary } from '@ct/api/contract';
-import { count, formatDate, formatRange, partyName, plural, seat } from '@/lib/format';
+import { count, formatDate, money, partyName, plural, seat } from '@/lib/format';
 import { Portrait } from './portrait';
 
 const SORTS = {
   trades: { label: 'Most trades', compare: (a: MemberSummary, b: MemberSummary) => b.trades - a.trades },
   recent: { label: 'Latest trade', compare: (a: MemberSummary, b: MemberSummary) => (b.lastTradedOn ?? '').localeCompare(a.lastTradedOn ?? '') },
   late: { label: 'Most disclosed late', compare: (a: MemberSummary, b: MemberSummary) => b.late - a.late },
-  worth: { label: 'Highest net worth', compare: (a: MemberSummary, b: MemberSummary) => (b.netWorth?.min ?? -Infinity) - (a.netWorth?.min ?? -Infinity) },
+  worth: { label: 'Highest net worth', compare: (a: MemberSummary, b: MemberSummary) => (b.netWorth?.estimate ?? -Infinity) - (a.netWorth?.estimate ?? -Infinity) },
   name: { label: 'Name', compare: () => 0 },
 };
 
@@ -56,8 +56,8 @@ export function MemberList({ members }: { members: MemberSummary[] }) {
                 <small>{member.trades ? 'over 45 days' : ''}</small>
               </span>
               <span className="facts worth">
-                <span>{member.netWorth ? formatRange(member.netWorth) : 'Not available'}</span>
-                <small>{member.netWorth ? `net worth, ${member.netWorth.year}` : 'net worth'}</small>
+                <span>{member.netWorth ? `about ${money(member.netWorth.estimate)}` : 'Not available'}</span>
+                <small>{member.netWorth ? `estimated net worth, ${member.netWorth.year}` : 'net worth'}</small>
               </span>
             </Link>
           </li>

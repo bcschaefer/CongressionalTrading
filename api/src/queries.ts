@@ -140,10 +140,13 @@ export async function members(db: Db): Promise<C.MemberSummary[]> {
       select t.bioguide_id, count(*) as trades, count(*) filter (where t.side = 'buy') as buys, count(*) filter (where t.side = 'sell') as sells, ${LATE} as late, max(t.traded_on) as last
       from congress.trades t group by 1),
     scans as (select bioguide_id, count(*) as n from congress.filings where status = 'scanned' and kind = 'ptr' group by 1),
-    worth as (select distinct on (bioguide_id) * from congress.net_worth order by bioguide_id, covers_year desc)
+    -- An old figure is not shown once a newer report lists nothing with a value.
+    worth as (
+      select * from (select distinct on (bioguide_id) * from congress.net_worth order by bioguide_id, covers_year desc) newest
+      where not exists (select 1 from congress.filings f where f.bioguide_id = newest.bioguide_id and f.kind = 'annual' and f.status = 'empty' and f.superseded_by is null and f.covers_year > newest.covers_year))
     select ${MEMBER} || jsonb_build_object('trades', coalesce(a.trades, 0), 'buys', coalesce(a.buys, 0), 'sells', coalesce(a.sells, 0), 'late', coalesce(a.late, 0),
       'lastTradedOn', a.last, 'scannedReports', coalesce(s.n, 0),
-      'netWorth', case when w.covers_year is not null then jsonb_build_object('year', w.covers_year, 'min', w.assets_min - w.liabilities_max, 'max', w.assets_max - w.liabilities_min) end) as item
+      'netWorth', case when w.covers_year is not null then jsonb_build_object('year', w.covers_year, 'estimate', w.net_estimate) end) as item
     from congress.members m left join activity a using (bioguide_id) left join scans s using (bioguide_id) left join worth w using (bioguide_id)
     where m.in_office or a.trades > 0 order by m.last_name, m.first_name`);
   return rows.map((row) => row.item);
@@ -163,10 +166,12 @@ export async function member(db: Db, id: string): Promise<C.MemberDetail | null>
           || jsonb_build_object('chamberMedianDays', (select ${MEDIAN} from congress.trades t join congress.members peer using (bioguide_id) where peer.chamber = m.chamber)),
       'tickers', coalesce((select jsonb_agg(item order by n desc) from tickers), '[]'),
       'points', coalesce((select jsonb_agg(${point('coalesce(t.ticker, t.asset_name)')} order by t.traded_on, t.filing_id, t.line_no) from own t), '[]'),
-      'netWorth', coalesce((select jsonb_agg(jsonb_build_object('year', covers_year, 'assets', jsonb_build_object('min', assets_min, 'max', assets_max),
-          'liabilities', jsonb_build_object('min', liabilities_min, 'max', liabilities_max),
-          'net', jsonb_build_object('min', assets_min - liabilities_max, 'max', assets_max - liabilities_min),
+      'netWorth', coalesce((select jsonb_agg(jsonb_build_object('year', covers_year,
+          'estimate', jsonb_build_object('assets', assets_estimate, 'debts', liabilities_estimate, 'net', net_estimate),
+          'lowest', assets_min - liabilities_max, 'highest', assets_max - liabilities_min,
           'openEnded', has_open_ended, 'filedOn', filed_on, 'sourceUrl', source_url) order by covers_year) from congress.net_worth where bioguide_id = m.bioguide_id), '[]'),
+      'emptyYears', coalesce((select jsonb_agg(distinct f.covers_year order by f.covers_year) from congress.filings f where f.bioguide_id = m.bioguide_id and f.kind = 'annual' and f.status = 'empty'
+          and f.superseded_by is null and f.covers_year is not null and not exists (select 1 from congress.net_worth w where w.bioguide_id = f.bioguide_id and w.covers_year = f.covers_year)), '[]'),
       'scannedReports', coalesce((select jsonb_agg(jsonb_build_object('filedOn', filed_on, 'kind', kind, 'sourceUrl', source_url) order by filed_on desc)
           from congress.filings where bioguide_id = m.bioguide_id and status = 'scanned'), '[]')) as detail
     from congress.members m where m.bioguide_id = $1`, [id]);
@@ -209,10 +214,15 @@ export async function oversight(db: Db): Promise<C.Oversight> {
 }
 
 export async function holdings(db: Db, id: string, year: number): Promise<C.Holdings | null> {
+  // "Account > Asset" is cut to the asset: account names can contain the names of relatives.
+  // Homes are shown without their house number.
   const row = await db.one<{ detail: C.Holdings }>(`
+    with traded as (select ticker, count(*) as n from congress.trades where bioguide_id = $1 and ticker is not null group by 1)
     select jsonb_build_object('year', w.covers_year, 'sourceUrl', w.source_url, 'filedOn', w.filed_on,
-      'holdings', (select jsonb_agg(jsonb_build_object('name', h.name, 'kind', h.kind, 'category', h.category, 'owner', h.owner, 'ticker', h.ticker,
-          'value', jsonb_build_object('min', h.value_min, 'max', h.value_max)) order by h.value_min desc, h.line_no) from congress.holdings h where h.filing_id = w.filing_id)) as detail
+      'holdings', (select jsonb_agg(jsonb_build_object('name', case when h.category = 'Real estate' and h.name ~* '\\m(home|house|residence)\\M'
+            then regexp_replace(regexp_replace(h.name, '^.* > ', ''), '^\\d+[A-Za-z]? +(?=[A-Z])', '') else regexp_replace(h.name, '^.* > ', '') end, 'kind', h.kind, 'trades', coalesce(t.n, 0),
+          'category', case when h.category = 'Other' and h.asset_type is null then 'Type not stated' else h.category end, 'owner', h.owner, 'ticker', h.ticker,
+          'value', jsonb_build_object('min', h.value_min, 'max', h.value_max)) order by h.value_min desc, h.line_no) from congress.holdings h left join traded t using (ticker) where h.filing_id = w.filing_id)) as detail
     from congress.net_worth w where w.bioguide_id = $1 and w.covers_year = $2`, [id, year]);
   return row?.detail ?? null;
 }

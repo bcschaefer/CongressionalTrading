@@ -1,5 +1,5 @@
 import { clean, normalizeTicker, parseOwner, parseRange, tidyCase } from '../lib/values.ts';
-import { houseCategory } from './categories.ts';
+import { fromName, houseCategory } from './categories.ts';
 import { joinWords, readLines, wordsBetween, type Line } from './pdf.ts';
 import type { Holding, Parsed } from './types.ts';
 
@@ -89,9 +89,10 @@ export async function parseHouseAnnual(pdf: Uint8Array): Promise<Parsed<Holding>
       continue;
     }
     const code = [...fullName.matchAll(/\[([A-Za-z0-9]{2})\]/g)].at(-1)?.[1]?.toUpperCase() ?? null;
-    const symbol = code && ['ST', 'EF', 'MF', 'OP', 'RE'].includes(code) ? fullName.match(/\(([A-Z][A-Z0-9.\-]{0,7})\)\s*\[/)?.[1] ?? null : null;
+    const guess = code ? null : fromName(fullName);
+    const symbol = guess ? guess.symbol : code && ['ST', 'EF', 'MF', 'OP', 'RE'].includes(code) ? fullName.match(/\(([A-Z][A-Z0-9.\-]{0,7})\)\s*\[/)?.[1] ?? null : null;
     rows.push({
-      kind: 'asset', name: clean(fullName.replace(/\[[A-Za-z0-9]{2}\]/g, ' ')), assetType: code, category: houseCategory(code),
+      kind: 'asset', name: clean(fullName.replace(/\[[A-Za-z0-9]{2}\]/g, ' ')), assetType: code, category: guess?.category ?? houseCategory(code),
       owner: parseOwner(draft.owner), ticker: normalizeTicker(symbol), valueMin: value.min, valueMax: value.max,
     });
   }

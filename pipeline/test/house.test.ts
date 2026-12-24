@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, test } from 'vitest';
+import { fromName } from '../src/parsers/categories.ts';
 import { parseHouseAnnual } from '../src/parsers/house-annual.ts';
 import { parseHousePtr } from '../src/parsers/house-ptr.ts';
 
@@ -47,4 +48,11 @@ test('House annual report: assets, owners, brackets split over two lines, and de
   expect(assets[10]).toMatchObject({ name: 'Spouse IRA > DFA Emerging Markets Core Equity', owner: 'spouse', valueMin: 50001, valueMax: 100000 });
   expect(assets.at(-1)!.name).toBe('Wells Fargo Bank West, N.A.');
   expect(debts[0]).toMatchObject({ name: 'Wells Fargo Home Mortgage', owner: 'joint', valueMin: 250001, valueMax: 500000 });
+});
+
+test('without a type code, only a ticker at the end of the name decides', () => {
+  expect(fromName('Etrade > Coca-Cola Company (KO)')).toEqual({ category: 'Stocks', symbol: 'KO' });
+  expect(fromName('Vanguard FTSE all-Wld ex-US SmCp Idx ETF (VSS)')).toEqual({ category: 'Funds', symbol: 'VSS' });
+  expect(fromName('Growth Shares (VFINX)')).toEqual({ category: 'Funds', symbol: 'VFINX' });
+  for (const name of ['Fidelity account (IRA)', 'CBRE SERVICES INC B/E 5.000% Due 03-15-23', 'First Land Company']) expect(fromName(name), name).toEqual({ category: 'Other', symbol: null });
 });

@@ -1,7 +1,7 @@
 import 'server-only';
 
 /** Raise this when the API contract changes, so that answers cached in the old shape are not used. */
-const CONTRACT = '2';
+const CONTRACT = '4';
 
 export class ApiUnavailable extends Error {}
 export class ApiRejected extends Error {}

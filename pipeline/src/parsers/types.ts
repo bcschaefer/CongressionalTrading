@@ -1,7 +1,7 @@
 import type { Owner } from '../lib/values.ts';
 
 /** Bump when a parser changes; `pnpm data reparse` then re-reads older filings. */
-export const PARSER_VERSION = 2;
+export const PARSER_VERSION = 3;
 
 export type Transaction = {
   owner: Owner;

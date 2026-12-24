@@ -28,13 +28,15 @@ export function parseSenateAnnual(html: string): Parsed<Holding> {
     if (!name || !raw || raw === '--' || /unascertainable|undetermined/i.test(raw)) continue;
     const value = parseRange(raw);
     const assetType = mainText(cell('asset type'));
+    // Listed shares, private companies, bonds and options are all "Corporate Securities", with the kind in smaller print.
+    const detail = clean(cell('asset type')?.querySelector('.muted')?.textContent);
     if (!value) {
       problems.push(`${name.slice(0, 60)} | ${raw}`);
       continue;
     }
     const symbol = name.match(/^([A-Z][A-Z0-9.\-/]{0,6}) - /)?.[1] ?? null;
     rows.push({
-      kind: 'asset', name, assetType: assetType || null, category: senateCategory(assetType),
+      kind: 'asset', name, assetType: assetType || null, category: senateCategory(assetType, detail),
       owner: parseOwner(cell('owner')?.textContent), ticker: normalizeTicker(symbol),
       valueMin: value.min, valueMax: value.max,
     });

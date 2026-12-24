@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Holdings, MemberDetail, Overlaps, TradePage, Votes } from '@ct/api/contract';
 import { FlowChart } from '@/components/charts/flow-chart';
-import { HoldingsByKind } from '@/components/charts/range-bars';
 import { SplitBars } from '@/components/charts/split-bars';
 import { WaitBar } from '@/components/charts/wait-bar';
 import { WorthChart } from '@/components/charts/worth-chart';
+import { HoldingsList } from '@/components/holdings';
 import { CommitteeOverlaps } from '@/components/overlaps';
 import { Portrait } from '@/components/portrait';
 import { Stats } from '@/components/stats';
@@ -31,10 +31,12 @@ export default async function Member({ params, searchParams }: Props) {
   const { member, summary, netWorth } = detail;
   const asked = Number((await searchParams).year);
   const year = netWorth.find((entry) => entry.year === asked)?.year ?? netWorth.at(-1)?.year;
-  const [latest, overlaps, holdings, votes] = await Promise.all([
+  const yearBefore = netWorth.find((entry) => entry.year === year! - 1)?.year;
+  const [latest, overlaps, holdings, before, votes] = await Promise.all([
     summary.trades ? api<TradePage>(`/trades?member=${member.id}&pageSize=10`) : null,
     summary.trades ? api<Overlaps>(`/members/${member.id}/overlaps`) : null,
     year ? api<Holdings>(`/members/${member.id}/holdings/${year}`) : null,
+    yearBefore ? api<Holdings>(`/members/${member.id}/holdings/${yearBefore}`) : null,
     api<Votes>(`/members/${member.id}/votes`),
   ]);
   const papers = detail.scannedReports.filter((report) => report.kind === 'ptr');
@@ -82,31 +84,8 @@ export default async function Member({ params, searchParams }: Props) {
       {detail.tickers.length > 0 && (
         <SplitBars title="What they traded most" rows={detail.tickers.slice(0, 10).map((item) => ({ id: item.ticker, href: `/trades?member=${member.id}&ticker=${item.ticker}`, name: item.ticker, detail: item.name ?? undefined, buys: item.buys, sells: item.sells }))} />
       )}
-      {netWorth.length > 0 && <WorthChart years={netWorth} />}
-      {holdings && holdings.holdings?.length > 0 && (
-        <section id="holdings">
-          <div className="section-head"><h2>Holdings reported for {holdings.year}</h2><a href={holdings.sourceUrl} target="_blank" rel="noreferrer">Original report</a></div>
-          <nav className="years" aria-label="Report year">{netWorth.map((entry) => <Link key={entry.year} href={`/members/${member.id}?year=${entry.year}#holdings`} aria-current={entry.year === holdings.year ? 'page' : undefined} scroll={false}>{entry.year}</Link>)}</nav>
-          <HoldingsByKind holdings={holdings.holdings} />
-          <details className="as-table"><summary>Show all {count(holdings.holdings.length)} items</summary>
-          <div className="scroll">
-            <table className="stack">
-              <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Owner</th><th scope="col">Value</th></tr></thead>
-              <tbody>
-                {holdings.holdings.map((item, index) => (
-                  <tr key={index}>
-                    <td data-label="Name" className="asset">{item.ticker && <>{item.ticker} </>}<span>{item.name}</span></td>
-                    <td data-label="Kind">{item.kind === 'liability' ? 'Debt' : item.category}</td>
-                    <td data-label="Owner">{item.owner === 'self' ? 'Self' : item.owner === 'dependent' ? 'Child' : item.owner === 'joint' ? 'Joint' : 'Spouse'}</td>
-                    <td data-label="Value" className="nowrap">{formatRange(item.value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </details>
-        </section>
-      )}
+      {netWorth.length > 0 && <WorthChart years={netWorth} emptyYears={detail.emptyYears} member={member.id} selected={holdings?.year} />}
+      {holdings && holdings.holdings?.length > 0 && <HoldingsList data={holdings} before={before} member={member.id} years={netWorth.map((entry) => entry.year)} />}
         {votes && votes.votes.length > 0 && (
           <section>
             <h2>Recent votes</h2>

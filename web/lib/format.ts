@@ -57,6 +57,9 @@ export function staleNotice(sources: Status['sources'], now: Date): string | nul
   return `${old.map(say).join(', and ')}.${old.some((source) => source.updatedAt) ? ' Newer trades are missing.' : ''}`;
 }
 
+/** The middle of a range. "Over $1M" has no middle, so it counts as $1M. */
+export const middle = ({ min, max }: Range) => (min + (max ?? min)) / 2;
+
 /** Adds two ranges. One open-ended amount makes the sum open-ended. */
 export const addRange = (a: Range, b: Range): Range => ({ min: a.min + b.min, max: a.max === null || b.max === null ? null : a.max + b.max });
 export const daysBefore = (day: string, days: number) => new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);

@@ -83,10 +83,16 @@ export type MemberSummary = MemberRef & {
   late: number;
   lastTradedOn: string | null;
   scannedReports: number;
-  netWorth: (Range & { year: number }) | null;
+  /** An estimate: the middle of each reported range, assets minus debts. */
+  netWorth: { year: number; estimate: number } | null;
 };
 
-export type NetWorthYear = { year: number; assets: Range; liabilities: Range; net: Range; openEnded: boolean; filedOn: string | null; sourceUrl: string };
+/**
+ * `estimate` takes the middle of each reported range. `lowest` and `highest` are
+ * the limits the forms allow. With `openEnded`, an item was reported only as
+ * "over" an amount and counts at that amount, so the true figure may be higher.
+ */
+export type NetWorthYear = { year: number; estimate: { assets: number; debts: number; net: number }; lowest: number; highest: number; openEnded: boolean; filedOn: string | null; sourceUrl: string };
 
 export type MemberDetail = {
   waits: Waits;
@@ -98,6 +104,8 @@ export type MemberDetail = {
   /** `label` is the ticker, or the asset name when there is none. */
   points: TradePoint[];
   netWorth: NetWorthYear[];
+  /** Years whose report lists no asset or debt with a value. */
+  emptyYears: number[];
   scannedReports: { filedOn: string | null; kind: 'ptr' | 'annual'; sourceUrl: string }[];
 };
 
@@ -130,7 +138,8 @@ export type Oversight = {
   industries: { label: string; companies: { ticker: string; name: string }[]; committees: { name: string; ruleText: string; sourceUrl: string }[] }[];
 };
 
-export type Holding = { name: string; kind: 'asset' | 'liability'; category: string; owner: string; ticker: string | null; value: Range };
+/** `trades`: how often this member traded the same ticker, in any year. `category` is "Type not stated" when the form did not say and it could not be worked out. */
+export type Holding = { name: string; kind: 'asset' | 'liability'; category: string; owner: 'self' | 'spouse' | 'joint' | 'dependent'; ticker: string | null; value: Range; trades: number };
 export type Holdings = { year: number; sourceUrl: string; filedOn: string | null; holdings: Holding[] };
 
 export type Vote = { congress: number; chamber: Chamber; number: number; date: string; bill: string | null; question: string | null; description: string | null; result: string | null; yeas: number; nays: number; position: 'yea' | 'nay' | 'present' | 'absent' };

@@ -122,7 +122,10 @@ rect.buy-pale { fill: var(--band); }
 rect.sell-pale { fill: var(--sell-pale); }
 rect.late { fill: var(--ink); }
 rect.quiet { fill: var(--quiet); }
-rect.band { fill: var(--band); }
+rect.worth-mark { fill: var(--ink); stroke: var(--bg); stroke-width: 2; paint-order: stroke; }
+rect.worth-mark.chosen { fill: var(--bg); stroke: var(--ink); }
+.worth-line { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linejoin: round; }
+.tick.chosen { fill: var(--ink); font-weight: 500; }
 rect.shade { fill: var(--ink); opacity: 0.07; }
 .dim { opacity: 0.45; }
 .range { fill: none; stroke: var(--range); stroke-width: 1.5; }
@@ -166,7 +169,7 @@ rect.shade { fill: var(--ink); opacity: 0.07; }
 .as-table .scroll { max-height: 340px; overflow-y: auto; margin-top: 4px; }
 
 /* Rows that are half table, half chart */
-.shares .head, .shares li a, .ranges li { display: grid; grid-template-columns: 220px 1fr 330px; gap: 0 24px; align-items: center; }
+.shares .head, .shares li a { display: grid; grid-template-columns: 220px 1fr 330px; gap: 0 24px; align-items: center; }
 .shares li a { text-decoration: none; padding-block: 5px; border-bottom: 1px solid var(--line); }
 .shares .head { border-bottom: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
 .shares .head .track { height: 24px; }
@@ -181,10 +184,33 @@ rect.shade { fill: var(--ink); opacity: 0.07; }
 .shares .middle { position: absolute; top: -6px; bottom: -6px; border-left: 1px dashed var(--ink); }
 .what { font-variant-numeric: tabular-nums; }
 .shares .what strong { display: inline-block; min-width: 42px; }
-.ranges { border-top: 1px solid var(--ink); margin-top: 8px; }
-.ranges li { padding-block: 6px; border-bottom: 1px solid var(--line); grid-template-columns: 220px 1fr 180px; }
-.ranges .track i { position: absolute; top: 2px; bottom: 2px; background: var(--band); border-inline: 1.5px solid var(--range); }
-.ranges .what { text-align: right; }
+
+/* What a member owns: one row per kind, opening to its items */
+.kinds { border-top: 1px solid var(--ink); margin-top: 12px; }
+.kind { border-bottom: 1px solid var(--line); }
+.kind > summary { display: grid; grid-template-columns: 220px 1fr 150px; gap: 0 24px; align-items: baseline; padding-block: 9px; list-style: none; }
+.kind > summary::-webkit-details-marker { display: none; }
+.kind > summary:hover { background: var(--tint); text-decoration: none; }
+.kind > summary:hover .who b { text-decoration: underline; text-underline-offset: 3px; }
+.kind .who::before { content: '+'; display: inline-block; width: 16px; color: var(--muted); }
+.kind[open] .who::before { content: '−'; }
+.kind .size { display: block; height: 12px; }
+.kind .size i { display: block; height: 100%; min-width: 3px; background: var(--quiet); }
+.kind.debt .size i { background: none; border: 1.5px solid var(--quiet); }
+.kind .worth { text-align: right; font-variant-numeric: tabular-nums; }
+.kind .names { grid-column: 2 / -1; margin-top: 4px; }
+.kind[open] .names { display: none; }
+.lots { padding-bottom: 12px; font-size: 14px; }
+.lots li, .lots .head { display: grid; grid-template-columns: 1fr 90px 180px; gap: 0 24px; padding: 6px 0 6px 16px; }
+.lots.compared li, .lots.compared .head { grid-template-columns: 1fr 90px 180px 200px; }
+.lots li { border-top: 1px solid var(--line); }
+.lots .head { font-size: 13px; color: var(--muted); padding-block: 2px 4px; }
+.lots .value, .lots .was { font-variant-numeric: tabular-nums; }
+.lots .was, .lots .owner { color: var(--muted); }
+.lots .item { overflow-wrap: anywhere; }
+.lots .item small { margin-left: 8px; white-space: nowrap; }
+.lots details > summary { padding: 8px 0 8px 16px; border-top: 1px solid var(--line); width: 100%; color: var(--muted); }
+.changes { margin-top: 4px; }
 
 .split .head, .split li a { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 0 2px; align-items: center; }
 .split .head { font-size: 13px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
@@ -271,11 +297,18 @@ main > table + .pager, main > .people + .button { margin-top: 20px; }
   .people a { grid-template-columns: 44px minmax(0, 1.4fr) 1fr; gap: 14px; }
   .people .worth, .people .facts + .facts { display: none; }
   .shares .head { display: none; }
-  .shares li a, .ranges li { grid-template-columns: 1fr auto; }
+  .shares li a { grid-template-columns: 1fr auto; }
   .shares .what { grid-column: 1 / -1; }
-  .shares .track, .ranges .track { grid-column: 1 / -1; order: 3; margin-block: 2px; }
-  .shares .who, .ranges .who { grid-column: 1; }
-  .ranges li { grid-template-columns: 1fr auto; }
+  .shares .track { grid-column: 1 / -1; order: 3; margin-block: 2px; }
+  .shares .who { grid-column: 1; }
+  .kind > summary { grid-template-columns: 1fr auto; }
+  .kind .names { grid-column: 1 / -1; }
+  .kind .worth { grid-column: 2; grid-row: 1; }
+  .kind .size { grid-column: 1 / -1; }
+  .lots .head { display: none; }
+  .lots li, .lots.compared li { grid-template-columns: 1fr auto; padding-left: 0; }
+  .lots li > .owner { text-align: right; }
+  .lots .item small { display: block; margin-left: 0; }
   .split .head, .split li a { grid-template-columns: minmax(84px, 0.8fr) 1fr 1fr; }
   .stats > div { flex-basis: 50%; padding-inline: 0 12px; border-left: 0; }
   .stats > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--line); }
