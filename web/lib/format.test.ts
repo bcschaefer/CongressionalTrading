@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { toBuckets, tradesIn } from '../components/charts/buckets';
-import { formatRange, money, office, staleNotice, toMonths } from './format';
+import { readRange } from '../components/charts/date-range';
+import { formatRange, money, monthsBefore, office, staleNotice, toMonths } from './format';
 
 test.each([[950, '$950'], [15000, '$15K'], [1_250_000, '$1.3M'], [999_999, '$1M'], [3.4e9, '$3.4B'], [-67_000_000, '−$67M']])('money %d', (value, expected) => expect(money(value)).toBe(expected));
 
@@ -34,6 +35,36 @@ test('buckets keep empty periods and lose no trades', () => {
   expect(tradesIn(buckets[1]!, { member: 'A000001' })).toBe('/trades?member=A000001&from=2024-02-01&to=2024-02-29');
 });
 
+test('chosen dates: only trades inside them count, and bars stop at them', () => {
+  const days = toMonths([point('2025-03-14', 'buy'), point('2025-03-15', 'buy'), point('2025-03-15', 'buy'), point('2025-06-20', 'sell'), point('2025-06-21', 'sell')], 'day');
+  for (const [width, unit] of [[1000, 'day'], [300, 'week'], [100, 'month'], [15, 'quarter']] as const) {
+    const read = toBuckets(days, [new Date('2025-03-15'), new Date('2025-06-20')], width, true);
+    expect(read.unit).toBe(unit);
+    expect(read.buckets.reduce((sum, bucket) => [sum[0]! + bucket.buys, sum[1]! + bucket.sells], [0, 0])).toEqual([2, 1]);
+    expect([read.buckets[0]!.start, read.buckets.at(-1)!.end].map((day) => day.toISOString().slice(0, 10))).toEqual(['2025-03-15', '2025-06-21']);
+    expect(new Set(read.buckets.map((bucket) => bucket.label)).size).toBe(read.buckets.length);
+  }
+  const { buckets } = toBuckets(days, [new Date('2025-03-15'), new Date('2025-06-20')], 100, true);
+  expect(buckets.map((bucket) => bucket.label)).toEqual(['Mar 15, 2025 to Mar 31, 2025', 'April 2025', 'May 2025', 'Jun 1, 2025 to Jun 20, 2025']);
+  expect(tradesIn(buckets[0]!)).toBe('/trades?from=2025-03-15&to=2025-03-31');
+});
+
+test('a range that makes no sense shows everything', () => {
+  const read = (query: string) => readRange(new URLSearchParams(query), '2020-01-01', '2026-12-31');
+  expect(read('range=6m')).toEqual({ from: '2026-06-30', to: '2026-12-31', preset: '6m' });
+  expect(read('range=ytd')).toMatchObject({ from: '2026-01-01', preset: 'ytd' });
+  expect(read('from=2021-02-01&to=2021-03-01')).toEqual({ from: '2021-02-01', to: '2021-03-01', preset: null });
+  for (const query of ['', 'range=9y', 'range=toString', 'from=2021-03-01&to=2021-02-01', 'from=2021-03-01&to=2021-03-02', 'from=0002-01-01&to=2021-03-01', 'from=2021-03-01&to=2030-01-01', 'from=x&to=y']) {
+    expect(read(query), query).toEqual({ from: '2020-01-01', to: '2026-12-31', preset: 'all' });
+  }
+});
+
+test('months before the 31st end on a real day', () => {
+  expect(monthsBefore('2026-05-31', 3)).toBe('2026-02-28');
+  expect(monthsBefore('2026-03-31', 1)).toBe('2026-02-28');
+  expect(monthsBefore('2024-02-29', 12)).toBe('2023-02-28');
+  expect(monthsBefore('2026-01-15', 1)).toBe('2025-12-15');
+});
 
 test('House seats use the short form, Senate seats name the state', () => {
   expect(office({ state: 'CA', district: 11, chamber: 'house', inOffice: true })).toBe('CA-11');

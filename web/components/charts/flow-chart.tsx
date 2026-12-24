@@ -70,8 +70,9 @@ export function TimeAxis({ x, y, width }: { x: ReturnType<typeof scaleUtc<number
   const step = Math.ceil(years / Math.max(1, Math.floor(width / 56)));
   const ticks = years > 2
     ? Array.from({ length: years + 1 }, (_, index) => from.getUTCFullYear() + index).filter((year) => (to.getUTCFullYear() - year) % step === 0).map((year) => new Date(Date.UTC(year, 0, 1))).filter((tick) => tick >= from)
-    : x.ticks(Math.max(2, Math.floor(width / 110)));
-  const format = x.tickFormat();
+    : x.ticks(Math.max(3, Math.floor(width / 110)));
+  const short = to.getTime() - from.getTime() < 200 * 86_400_000;
+  const format = short ? (tick: Date) => tick.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : x.tickFormat();
   return ticks.map((tick) => {
     const at = x(tick);
     return at > width - 14 ? null : <text key={tick.getTime()} className="tick" x={at} y={y} textAnchor={at < 14 ? 'start' : 'middle'}>{format(tick)}</text>;

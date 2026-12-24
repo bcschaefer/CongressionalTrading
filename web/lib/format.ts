@@ -62,14 +62,20 @@ export const middle = ({ min, max }: Range) => (min + (max ?? min)) / 2;
 
 /** Adds two ranges. One open-ended amount makes the sum open-ended. */
 export const addRange = (a: Range, b: Range): Range => ({ min: a.min + b.min, max: a.max === null || b.max === null ? null : a.max + b.max });
+/** The same day some months earlier, or the last day of that month: May 31 minus three months is February 28. */
+export function monthsBefore(day: string, months: number): string {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(year, month - months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 - months, Math.min(date, last))).toISOString().slice(0, 10);
+}
 export const daysBefore = (day: string, days: number) => new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Adds trades up by month for the activity charts. */
-export function toMonths(points: TradePoint[]): MonthFlow[] {
+/** Adds trades up by month, or by day, for the activity charts. `month` is the first day of the period. */
+export function toMonths(points: TradePoint[], period: 'month' | 'day' = 'month'): MonthFlow[] {
   const months = new Map<string, MonthFlow>();
   for (const { on, side, min, max } of points) {
     if (side === 'exchange') continue;
-    const month = `${on.slice(0, 7)}-01`;
+    const month = period === 'day' ? on.slice(0, 10) : `${on.slice(0, 7)}-01`;
     const entry = months.get(month) ?? { month, buys: 0, sells: 0, buyValue: { min: 0, max: 0 }, sellValue: { min: 0, max: 0 } };
     if (side === 'buy') months.set(month, { ...entry, buys: entry.buys + 1, buyValue: addRange(entry.buyValue, { min, max }) });
     else months.set(month, { ...entry, sells: entry.sells + 1, sellValue: addRange(entry.sellValue, { min, max }) });

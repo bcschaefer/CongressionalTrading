@@ -24,7 +24,7 @@ export default async function Stock({ params }: Props) {
   if (!stock) notFound();
   const { summary, prices } = stock;
   const latest = await api<TradePage>(`/trades?ticker=${stock.ticker}&pageSize=10`);
-  const months = toMonths(stock.members.flatMap((item) => item.points));
+  const points = stock.members.flatMap((item) => item.points);
   const today = new Date().toISOString().slice(0, 10);
   // At least one year, so that a single recent trade is not drawn on a one-week axis.
   const from = `${[summary.firstTradedOn, daysBefore(today, 365)].sort()[0]!.slice(0, 7)}-01`;
@@ -50,8 +50,8 @@ export default async function Stock({ params }: Props) {
         { label: 'Disclosed after 45 days', value: summary.late ? `${count(summary.late)} of ${count(summary.trades)}` : 'None', note: 'trades' },
       ]} />
       {prices && prices.dates.length > 1
-        ? <PriceChart dates={prices.dates} closes={prices.closes} months={months} ticker={stock.ticker} from={from} today={today} />
-        : <FlowChart months={months} today={today} filter={{ ticker: stock.ticker }} title="Purchases and sales" note="No price history for this ticker." />}
+        ? <PriceChart dates={prices.dates} closes={prices.closes} days={toMonths(points, 'day')} ticker={stock.ticker} first={from} today={today} />
+        : <FlowChart months={toMonths(points)} today={today} filter={{ ticker: stock.ticker }} title="Purchases and sales" note="No price history for this ticker." />}
       <WhoTraded traders={traders} years={years} ticker={stock.ticker} />
       {latest && (
         <section>
