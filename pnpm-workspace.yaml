@@ -1,0 +1,5 @@
+packages:
+  - database
+  - pipeline
+  - api
+  - web

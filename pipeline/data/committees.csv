@@ -1,0 +1,29 @@
+committee_id,industry,rule_text,source_url
+HSAS,defense,Common defense generally,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSAS,defense,Common defense,https://www.rules.senate.gov/rules-of-the-senate
+HSPW,transport,"Transportation, including civil aviation, railroads, water transportation",https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSCM,transport,"Regulation of interstate common carriers, including railroads, buses, trucks, vessels, pipelines, and civil aviation",https://www.rules.senate.gov/rules-of-the-senate
+HSIF,telecom,Regulation of interstate and foreign communications,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSCM,telecom,Communications,https://www.rules.senate.gov/rules-of-the-senate
+HSIF,oil_gas,"Exploration, production, storage, supply, marketing, pricing, and regulation of energy resources, including all fossil fuels",https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSEG,oil_gas,Oil and gas production and distribution,https://www.rules.senate.gov/rules-of-the-senate
+HSIF,utilities,The generation and marketing of power,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSEG,utilities,Energy regulation and conservation,https://www.rules.senate.gov/rules-of-the-senate
+HSII,mining,Mining interests generally,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSEG,mining,"Mining, mineral lands, mining claims, and mineral conservation",https://www.rules.senate.gov/rules-of-the-senate
+HSBA,banks,"Banks and banking, including deposit insurance and Federal monetary policy",https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSBK,banks,"Banks, banking, and financial institutions",https://www.rules.senate.gov/rules-of-the-senate
+HSBA,securities,Securities and exchanges,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSBK,securities,"Banks, banking, and financial institutions",https://www.rules.senate.gov/rules-of-the-senate
+HSBA,insurance,Insurance generally,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+HSIF,drugs,Biomedical research and development,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSHR,drugs,Biomedical research and development,https://www.rules.senate.gov/rules-of-the-senate
+HSIF,devices,Public health and quarantine,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSHR,devices,Public health,https://www.rules.senate.gov/rules-of-the-senate
+HSIF,care,Health and health facilities,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSHR,care,Public health,https://www.rules.senate.gov/rules-of-the-senate
+SSFI,care,Health programs under the Social Security Act,https://www.rules.senate.gov/rules-of-the-senate
+HSWM,care,National social security (except health care and facilities programs that are supported from general revenues as opposed to payroll deductions),https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+HSAG,farming,Agriculture generally,https://www.govinfo.gov/content/pkg/HMAN-119/html/HMAN-119-pg463.htm
+SSAF,farming,Agriculture and agricultural commodities,https://www.rules.senate.gov/rules-of-the-senate
+SSEV,waste_water,Solid waste disposal and recycling. Water pollution. Water resources,https://www.rules.senate.gov/rules-of-the-senate
