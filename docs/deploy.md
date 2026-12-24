@@ -30,7 +30,7 @@ If you already ran the backfill locally, the files in `.data/raw` are reused and
 
 ## 2. API
 
-On Vercel, create a second project from this repository with the root directory `api`. Vercel [detects Hono](https://vercel.com/docs/frameworks/backend/hono) through `src/index.ts`. Enable access to files outside the root directory, because the API uses the `database` folder. It needs one variable, `DATABASE_URL`. Open `/health` to see whether it runs.
+On Vercel, create a second project from this repository with the root directory `api`. Vercel [detects Hono](https://vercel.com/docs/frameworks/backend/hono) through `src/index.ts`. Enable access to files outside the root directory, because the API uses the `database` folder. It needs one variable, `DATABASE_URL`. On Supabase, use the **transaction pooler** here (the same address with port 6543), because a serverless host opens many short connections and the session pooler allows only a few. Open `/health` to see whether it runs, and `/v1/status` to see whether it reaches the database.
 
 Use a database user that can only read:
 
@@ -40,6 +40,8 @@ grant usage on schema congress to api_reader;
 grant select on all tables in schema congress to api_reader;
 alter default privileges in schema congress grant select on tables to api_reader;
 ```
+
+Through a Supabase pooler this user is called `api_reader.` followed by the project's reference, as in the address you copied.
 
 ## 3. Website
 
