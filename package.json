@@ -1,0 +1,19 @@
+{
+  "name": "congressional-trading",
+  "private": true,
+  "description": "Congressional stock disclosures: database, ingestion pipeline, API and website.",
+  "engines": { "node": ">=22.13" },
+  "packageManager": "pnpm@9.12.2",
+  "scripts": {
+    "db:local": "pnpm --filter @ct/database local",
+    "db:migrate": "pnpm --filter @ct/database migrate",
+    "data": "pnpm --silent --filter @ct/pipeline cli",
+    "api": "pnpm --filter @ct/api dev",
+    "web": "pnpm --filter @ct/web dev",
+    "dev": "pnpm --parallel --filter @ct/api --filter @ct/web dev",
+    "build": "pnpm --filter @ct/web build",
+    "test": "pnpm --recursive --parallel test",
+    "typecheck": "pnpm --recursive --parallel typecheck",
+    "lint": "pnpm --filter @ct/web lint"
+  }
+}

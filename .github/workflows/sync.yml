@@ -1,0 +1,49 @@
+name: Daily sync
+
+# Needs one repository secret, DATABASE_URL, and one repository variable,
+# SENATE_EFD_TERMS_ACCEPTED (see docs/deploy.md).
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+    inputs:
+      command:
+        description: What to run
+        type: choice
+        options: [sync, backfill]
+        default: sync
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENATE_EFD_TERMS_ACCEPTED: ${{ vars.SENATE_EFD_TERMS_ACCEPTED }}
+      GITHUB_TOKEN: ${{ github.token }} # read-only here: lists versions of the public committee list
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Exits non-zero if any source fails, so GitHub sends a failure email.
+      - run: pnpm data ${{ inputs.command || 'sync' }}
+      # GitHub turns off schedules in public repositories after 60 days without
+      # activity. That silently stopped v1. Enabling the workflow again each day
+      # is meant to reset that clock.
+      - name: Keep the schedule alive
+        if: always()
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
