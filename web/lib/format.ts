@@ -37,13 +37,13 @@ const STATES: Record<string, string> = Object.fromEntries(
 );
 const plurals = new Intl.PluralRules('en-US', { type: 'ordinal' });
 export const ordinal = (value: number) => `${value}${{ one: 'st', two: 'nd', few: 'rd', other: 'th', zero: 'th', many: 'th' }[plurals.select(value)]}`;
-/** "California, 11th district", or just the state for senators and at-large seats. */
-export const place = (member: Pick<MemberRef, 'state' | 'district' | 'chamber'>) =>
-  `${STATES[member.state] ?? member.state}${member.chamber === 'house' && member.district ? `, ${ordinal(member.district)} district` : ''}`;
+/** "CA-11" or "WY at large" for the House, "Senator for New York" for the Senate. */
+export function office({ state, district, chamber, inOffice }: Pick<MemberRef, 'state' | 'district' | 'chamber' | 'inOffice'>): string {
+  if (chamber === 'house') return district ? `${state}-${district}` : `${state} at large`;
+  return `${inOffice ? 'Senator' : 'Former senator'} for ${STATES[state] ?? state}`;
+}
 export const seat = (member: Pick<MemberRef, 'party' | 'state' | 'district' | 'chamber'>) =>
   `${member.party ?? '?'}-${member.state}${member.chamber === 'house' && member.district ? `-${member.district}` : ''}`;
-export const chamberTitle = (member: Pick<MemberRef, 'chamber' | 'inOffice'>) =>
-  `${member.inOffice ? '' : 'Former '}${member.chamber === 'senate' ? 'Senator' : 'Representative'}`.replace('Former S', 'Former s').replace('Former R', 'Former r');
 
 /**
  * What to tell visitors when a chamber has not been read for three days. The age

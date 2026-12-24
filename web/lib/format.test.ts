@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { toBuckets, tradesIn } from '../components/charts/buckets';
-import { formatRange, money, place, staleNotice, toMonths } from './format';
+import { formatRange, money, office, staleNotice, toMonths } from './format';
 
 test.each([[950, '$950'], [15000, '$15K'], [1_250_000, '$1.3M'], [999_999, '$1M'], [3.4e9, '$3.4B'], [-67_000_000, '−$67M']])('money %d', (value, expected) => expect(money(value)).toBe(expected));
 
@@ -35,11 +35,11 @@ test('buckets keep empty periods and lose no trades', () => {
 });
 
 
-test('places are written out', () => {
-  expect(place({ state: 'CA', district: 11, chamber: 'house' })).toBe('California, 11th district');
-  expect(place({ state: 'TX', district: 22, chamber: 'house' })).toBe('Texas, 22nd district');
-  expect(place({ state: 'WY', district: 0, chamber: 'house' })).toBe('Wyoming');
-  expect(place({ state: 'NY', district: null, chamber: 'senate' })).toBe('New York');
+test('House seats use the short form, Senate seats name the state', () => {
+  expect(office({ state: 'CA', district: 11, chamber: 'house', inOffice: true })).toBe('CA-11');
+  expect(office({ state: 'WY', district: 0, chamber: 'house', inOffice: true })).toBe('WY at large');
+  expect(office({ state: 'NY', district: null, chamber: 'senate', inOffice: true })).toBe('Senator for New York');
+  expect(office({ state: 'NY', district: null, chamber: 'senate', inOffice: false })).toBe('Former senator for New York');
 });
 
 test('visitors are told which chamber is out of date', () => {

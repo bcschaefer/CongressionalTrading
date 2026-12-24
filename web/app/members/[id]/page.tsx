@@ -12,7 +12,7 @@ import { Portrait } from '@/components/portrait';
 import { Stats } from '@/components/stats';
 import { TradeTable } from '@/components/trade-table';
 import { api } from '@/lib/api';
-import { chamberTitle, count, formatDate, formatRange, ordinal, partyName, place, plural, toMonths } from '@/lib/format';
+import { count, formatDate, formatRange, office, ordinal, partyName, plural, toMonths } from '@/lib/format';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ year?: string }> };
 const load = (id: string) => (/^[A-Za-z]\d{6}$/.test(id) ? api<MemberDetail>(`/members/${id.toUpperCase()}`) : null);
@@ -48,7 +48,7 @@ export default async function Member({ params, searchParams }: Props) {
         <Portrait id={member.id} name={member.name} size={120} />
         <div>
           <h1>{member.name}</h1>
-          <p className="summary">{chamberTitle(member)} for {place(member)}. {partyName(member.party)}. {member.inOffice ? `In Congress since ${member.tookOffice.slice(0, 4)}.` : `Left Congress in ${member.leftOffice?.slice(0, 4)}.`}</p>
+          <p className="summary">{office(member)}. {partyName(member.party)}. {member.inOffice ? `In Congress since ${member.tookOffice.slice(0, 4)}.` : `Left Congress in ${member.leftOffice?.slice(0, 4)}.`}</p>
           {detail.committees.length > 0 && <p className="summary">Committees today: {detail.committees.map((committee) => `${committee.name}${committee.title ? ` (${committee.title})` : ''}`).join('; ')}.</p>}
         </div>
       </section>
