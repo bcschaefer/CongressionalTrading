@@ -63,6 +63,10 @@ Be careful with totals: a single report can dominate them. In the year to Decemb
 
 House reports for 2013 to 2017 often do not say what kind of asset an item is. `asset_type` stays empty there. `category` is filled in from three places, in this order: the same member's later reports, other members' reports if at least 80% of them agree, and a ticker at the end of the name. On items whose kind is known, the first two were right 97% of the time and the last 94%.
 
+## Against the market
+
+A trade's edge is the stock's price move over the 90 days after it, minus the move of SPY (an S&P 500 fund) over the same days, in percentage points, without dividends. For a sale the sign is turned around. Options, bonds, trades without a ticker or prices, corrected dates and trades from the last 90 days are left out. `market.edge` for a member is the median over their trades. It is null below 20 different trades (ticker, day and side) on 10 different days. With less than that the top of the list is mostly chance: a minimum of 10 reported trades would put sales of a single stock on three days, reported on 12 lines, in first place. The figure is worked out on each new sync, not stored (`api/src/queries.ts`).
+
 ## Trades overlapping with committee work
 
 The view `committee_overlaps` lists facts, not findings. A trade is in it only if all of this holds:

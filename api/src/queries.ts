@@ -73,10 +73,10 @@ export async function overview(db: Db): Promise<C.Overview> {
 const WAITS = [[0, 30], [31, 45], [46, 90], [91, 365], [366, null]] as const;
 
 /** Of one member, or of everyone. Options and bonds are not compared: their value does not simply follow the stock. */
-export async function waits(db: Db, member: string | null = null): Promise<C.Waits> {
-  const rows = await db.query<{ bin: number; is_total: boolean; trades: number; compared: number; ahead: number; edge: number | null }>(`
-    with own as materialized (
-      select t.ticker, t.traded_on, t.side, case ${WAITS.map(([from, to], index) => `when t.days_to_disclose between ${from} and ${to ?? 1_000_000} then ${index}`).join(' ')} else ${WAITS.length} end as bin,
+/** Every trade, with `edge`: how far it was ahead of the S&P 500 after 90 days, in points. Null if that cannot be said. */
+const SCORED = `
+    own as materialized (
+      select t.bioguide_id, t.ticker, t.traded_on, t.side, t.days_to_disclose,
         t.ticker is not null and t.side in ('buy', 'sell') and not t.date_corrected and t.traded_on <= current_date - 90
           and coalesce(t.asset_type, '') !~* '^(OP|CS|GS)$|option|bond' as comparable
       from congress.trades t where $1::text is null or t.bioguide_id = $1),
@@ -88,10 +88,14 @@ export async function waits(db: Db, member: string | null = null): Promise<C.Wai
       cross join lateral (select width_bucket(d.traded_on, p.dates) as i) p0 cross join lateral (select width_bucket(d.traded_on + 90, p.dates) as i) p1
       cross join lateral (select width_bucket(d.traded_on, s.dates) as i) s0 cross join lateral (select width_bucket(d.traded_on + 90, s.dates) as i) s1
       where p.dates[p0.i] >= d.traded_on - 7 and p.dates[p1.i] >= d.traded_on + 83 and s.dates[s0.i] >= d.traded_on - 7 and s.dates[s1.i] >= d.traded_on + 83),
-    scored as (select o.bin, case when o.side = 'buy' then m.edge else -m.edge end as edge from own o left join moves m on o.comparable and m.ticker = o.ticker and m.traded_on = o.traded_on)
-    select coalesce(bin, -1) as bin, grouping(bin) = 1 as is_total, count(*) as trades, count(edge) as compared, count(*) filter (where edge > 0) as ahead,
-      round((percentile_cont(0.5) within group (order by edge))::numeric, 1)::float8 as edge
-    from scored group by grouping sets ((bin), ())`, [member]);
+    scored as (select o.*, case when o.side = 'buy' then m.edge else -m.edge end as edge from own o left join moves m on o.comparable and m.ticker = o.ticker and m.traded_on = o.traded_on)`;
+const RESULT = `count(edge) as compared, count(*) filter (where edge > 0) as ahead, round((percentile_cont(0.5) within group (order by edge))::numeric, 1)::float8 as edge`;
+
+export async function waits(db: Db, member: string | null = null): Promise<C.Waits> {
+  const rows = await db.query<{ bin: number; is_total: boolean; trades: number; compared: number; ahead: number; edge: number | null }>(`
+    with ${SCORED},
+    binned as (select edge, case ${WAITS.map(([from, to], index) => `when days_to_disclose between ${from} and ${to ?? 1_000_000} then ${index}`).join(' ')} else ${WAITS.length} end as bin from scored)
+    select coalesce(bin, -1) as bin, grouping(bin) = 1 as is_total, count(*) as trades, ${RESULT} from binned group by grouping sets ((bin), ())`, [member]);
   const group = (from: number | null, to: number | null, row = rows.find(({ bin, is_total }) => !is_total && bin === (from === null ? WAITS.length : WAITS.findIndex((wait) => wait[0] === from)))): C.WaitGroup =>
     ({ from, to, trades: row?.trades ?? 0, compared: row?.compared ?? 0, ahead: row?.ahead ?? 0, edge: row?.edge ?? null });
   return { total: group(null, null, rows.find((row) => row.is_total)), groups: [...WAITS.map(([from, to]) => group(from, to)), group(null, null)] };
@@ -134,8 +138,22 @@ export async function trades(db: Db, filters: TradeFilters): Promise<C.TradePage
   return { total: rows[0]!.total, page: filters.page, pageSize: filters.pageSize, trades: rows[0]!.items };
 }
 
+/**
+ * Each member's trades against the market, by the same rules as on the member's
+ * page. A few lucky trades, one big day, or one trade repeated in several
+ * accounts say little, so `edge` needs 20 different trades on 10 days.
+ */
+async function againstMarket(db: Db) {
+  const rows = await db.query<{ id: string; compared: number; ahead: number; edge: number | null; enough: boolean }>(`
+    with ${SCORED}
+    select bioguide_id as id, ${RESULT}, count(distinct (ticker, traded_on, side)) filter (where edge is not null) >= 20 and count(distinct traded_on) filter (where edge is not null) >= 10 as enough
+    from scored group by 1`, [null]);
+  return new Map(rows.map(({ id, enough, edge, ...row }) => [id, { ...row, edge: enough ? edge : null }]));
+}
+
 export async function members(db: Db): Promise<C.MemberSummary[]> {
-  const rows = await db.query<{ item: C.MemberSummary }>(`
+  const market = await againstMarket(db);
+  const rows = await db.query<{ item: Omit<C.MemberSummary, 'market'> }>(`
     with activity as (
       select t.bioguide_id, count(*) as trades, count(*) filter (where t.side = 'buy') as buys, count(*) filter (where t.side = 'sell') as sells, ${LATE} as late, max(t.traded_on) as last
       from congress.trades t group by 1),
@@ -149,7 +167,7 @@ export async function members(db: Db): Promise<C.MemberSummary[]> {
       'netWorth', case when w.covers_year is not null then jsonb_build_object('year', w.covers_year, 'estimate', w.net_estimate) end) as item
     from congress.members m left join activity a using (bioguide_id) left join scans s using (bioguide_id) left join worth w using (bioguide_id)
     where m.in_office or a.trades > 0 order by m.last_name, m.first_name`);
-  return rows.map((row) => row.item);
+  return rows.map(({ item }) => ({ ...item, market: market.get(item.id) ?? { compared: 0, ahead: 0, edge: null } }));
 }
 
 export async function member(db: Db, id: string): Promise<C.MemberDetail | null> {

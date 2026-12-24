@@ -85,6 +85,8 @@ export type MemberSummary = MemberRef & {
   scannedReports: number;
   /** An estimate: the middle of each reported range, assets minus debts. */
   netWorth: { year: number; estimate: number } | null;
+  /** As in `Waits.total`. `edge` is null below 20 different comparable trades on 10 days. */
+  market: { compared: number; ahead: number; edge: number | null };
 };
 
 /**

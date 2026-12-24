@@ -133,6 +133,25 @@ test('performance: a purchase is ahead when the stock beats the market, a sale w
   await db.query(`delete from congress.transactions where line_no > 90`);
 });
 
+test('performance per member needs 20 different trades on 10 days', async () => {
+  // UPUP and SPY have prices on the first and the last of these days, and on each day in between.
+  const line = (from: number, to: number) => `(select array_agg((date '${daysAgo(320)}' + n)::date order by n) from generate_series(0, 200) n), (select array_agg((${from} + (${to} - ${from}) * n / 200.0)::real order by n) from generate_series(0, 200) n)`;
+  await db.query(`update congress.prices p set dates = x.dates, closes = x.closes from (select 'SPY' as ticker, x.* from (select ${line(100, 100)}) x(dates, closes) union all select 'UPUP', x.* from (select ${line(100, 300)}) x(dates, closes)) x where p.ticker = x.ticker`);
+  const ada = async () => (await members(db)).find((item) => item.id === 'A000001')!.market;
+  const buy = (first: number, trades: number, days: number, accounts = 1) => db.query(`insert into congress.transactions (filing_id, line_no, owner, asset_name, asset_type, ticker, side, traded_on, amount_min, is_active)
+    select 'house:2', ${first} + n, 'self', 'Up', 'ST', 'UPUP', case when n / ${accounts} % 20 < 10 then 'buy' else 'sell' end, date '${daysAgo(310)}' + (n / ${accounts} % ${days}), 1001, true from generate_series(0, ${trades - 1}) n`);
+  await buy(100, 19, 10);
+  expect(await ada()).toEqual({ compared: 19, ahead: 10, edge: null });
+  await buy(200, 40, 1, 40);
+  expect((await ada()).edge).toBeNull(); // 40 accounts, one trade
+  await buy(300, 20, 10);
+  expect(await ada()).toMatchObject({ compared: 79, ahead: 60 });
+  expect((await ada()).edge).toBeGreaterThan(0);
+  expect((await waits(db, 'A000001')).total).toMatchObject(await ada());
+  await db.query(`delete from congress.transactions where line_no >= 100`);
+  expect(await ada()).toEqual({ compared: 0, ahead: 0, edge: null });
+});
+
 describe('trades overlapping with committee work', () => {
   const first = daysAgo(500);
   beforeAll(async () => {

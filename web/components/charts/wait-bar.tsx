@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import type { WaitGroup, Waits } from '@ct/api/contract';
-import { count, plural } from '@/lib/format';
+import { count, plural, points } from '@/lib/format';
 
 const LABELS = ['Within 30 days', '31 to 45 days', '46 to 90 days, late', '91 days to a year, late', 'Over a year, late', 'Unknown'];
 /** Below this, a percentage says more about chance than about the trades. */
 const ENOUGH = 10;
 const percent = (group: WaitGroup) => Math.round((group.ahead / group.compared) * 100);
-const points = (edge: number) => `${edge > 0 ? '+' : edge < 0 ? '−' : ''}${Math.abs(edge).toFixed(1)} points`;
 
 /** This helps a reader see how much was disclosed late, and whether the late trades were unusually good ones. */
 export function WaitBar({ title, waits: { total, groups }, member, reports }: { title: string; waits: Waits; member?: string; reports?: number }) {

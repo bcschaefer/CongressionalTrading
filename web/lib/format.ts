@@ -22,6 +22,9 @@ export function money(value: number): string {
   return `${sign}$${Math.round(size).toLocaleString('en-US')}`;
 }
 
+/** A difference in percentage points: "+2.1 points". */
+export const points = (edge: number) => `${edge > 0 ? '+' : edge < 0 ? '−' : ''}${Math.abs(edge).toFixed(1)} points`;
+
 /** Forms ask for a bracket, so amounts stay brackets: "$1K–$15K", "over $1M". */
 export function formatRange({ min, max }: Range): string {
   if (max === null) return min > 0 ? `over ${money(min)}` : 'not limited';
